@@ -5,9 +5,8 @@ x2 press BUTTON_C
 press BUTTON_A
 
 
-# Sign message, load qr code
-press BUTTON_B
-x2 press BUTTON_A
+# Load from camera (SD card inserted)
+press BUTTON_A
 
 qrcode message-sha256.png
 wait 0.1
