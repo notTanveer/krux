@@ -273,7 +273,7 @@ def test_loop_through_brightness(amigo, mocker):
         # Open touch menu
         1,  # Toggle brightness to default
         # Open touch menu
-        4,  # Exit
+        3,  # Exit (no "Save QR Image to SD Card" without SD card)
     ]
 
     BTN_SEQUENCE = [BUTTON_TOUCH] * 8
@@ -468,3 +468,27 @@ def save_qr_image_menu_pbm(amigo, mocker):
     mock_save_bmp_image.assert_called_once_with(
         TEST_TITLE.replace(" ", "_")[:10]
     )  # 10 is the max length for a suggested filename
+
+
+def test_qr_menu_save_item(amigo, mocker):
+    import pytest
+    from krux.pages import qr_view
+    from krux.input import BUTTON_ENTER
+    from tests.pages import capture_menus, menu_labels, MenuCaptured
+
+    for has_sd, allow_export, shown, enabled in [
+        (False, True, False, None),
+        (True, True, True, True),
+        (True, False, True, False),  # greyed out, as before
+    ]:
+        ctx = create_ctx(mocker, [BUTTON_ENTER])  # leave the QR viewer
+        view = qr_view.SeedQRView(ctx, data=TEST_DATA, title=TEST_TITLE)
+        mocker.patch.object(view, "has_sd_card", return_value=has_sd)
+        menus = capture_menus(mocker, qr_view)
+
+        with pytest.raises(MenuCaptured):
+            view.display_qr(allow_export=allow_export)
+        items = dict(menus[-1])
+        assert ("Save QR Image to SD Card" in items) == shown
+        if shown:
+            assert (items["Save QR Image to SD Card"] is not None) == enabled

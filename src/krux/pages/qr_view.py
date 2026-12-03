@@ -563,16 +563,15 @@ class SeedQRView(Page):
             qr_menu = [
                 (t("Return to QR Viewer"), lambda: None),
                 (t("Toggle Brightness"), toggle_brightness),
-                (
-                    t("Save QR Image to SD Card"),
-                    (
-                        self.save_qr_image_menu
-                        if allow_export and self.has_sd_card()
-                        else None
-                    ),
-                ),
-                (t("Print as QR"), printer_func),
             ]
+            if self.has_sd_card():
+                qr_menu.append(
+                    (
+                        t("Save QR Image to SD Card"),
+                        self.save_qr_image_menu if allow_export else None,
+                    )
+                )
+            qr_menu.append((t("Print as QR"), printer_func))
             submenu = Menu(self.ctx, qr_menu, back_label=t("Back to Menu"))
             _, status = submenu.run_loop()
             if status == MENU_EXIT:
