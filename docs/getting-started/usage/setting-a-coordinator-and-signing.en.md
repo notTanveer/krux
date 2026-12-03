@@ -103,7 +103,7 @@ Once addresses are verified, send a small test amount to your wallet. Test signi
 
 2. Export the transaction as a QR code.
 
-3. On Krux, go to **Sign -> PSBT -> Load from camera**.
+3. On Krux, go to **Sign** (or **Sign -> Load from camera** if an SD card is inserted).
 
 4. Scan the animated QR code.
 
@@ -115,7 +115,7 @@ Once addresses are verified, send a small test amount to your wallet. Test signi
 
 Alternatively, you can use an SD card:
 
-Save the transaction as a file on an SD card. On Krux, go to **Sign -> PSBT -> Load from SD card** and `Sign to SD card`. Load the signed transaction on the coordinator and broadcast it.
+Save the transaction as a file on an SD card. On Krux, go to **Sign -> Load from SD card** and `Sign to SD card`. Load the signed transaction on the coordinator and broadcast it.
 
 ### Messages
 
