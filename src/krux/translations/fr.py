@@ -194,7 +194,6 @@ translation_array = [
     "Paramètres régionaux",
     "Emplacement",
     "Moyen",
-    "Message",
     "Message\u2009:",
     "Miniscript",
     "Refléter coordonnées X",

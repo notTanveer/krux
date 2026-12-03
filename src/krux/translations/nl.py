@@ -194,7 +194,6 @@ translation_array = [
     "Taal",
     "Opslaglocatie",
     "Gemiddeld",
-    "Bericht",
     "Bericht:",
     "Miniscript",
     "X-coördinaten spiegelen",

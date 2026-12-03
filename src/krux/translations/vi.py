@@ -194,7 +194,6 @@ translation_array = [
     "Ngôn ngữ",
     "Vị trí lưu",
     "Trung bình",
-    "Tin nhắn",
     "Tin nhắn:",
     "Chi tiết nhỏ",
     "Tọa độ gương X",

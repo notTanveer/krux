@@ -194,7 +194,6 @@ translation_array = [
     "Região",
     "Salvar em",
     "Média",
-    "Mensagem",
     "Mensagem:",
     "Miniscript",
     "Coordenadas X espelhadas",

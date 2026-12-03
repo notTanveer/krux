@@ -251,47 +251,47 @@ class Home(Page):
         return adresses.addresses_menu()
 
     def sign(self):
-        """Handler for the 'sign' menu item"""
-        submenu = Menu(
-            self.ctx,
-            [
-                ("PSBT", self.sign_psbt),
-                (t("Message"), self.sign_message),
-            ],
-        )
-        submenu.run_loop()
-        return MENU_CONTINUE
-
-    def load_psbt(self):
-        """Loads a PSBT from camera or SD card"""
-
+        """Handler for the 'sign' menu item: loads data, then signs it as a
+        PSBT or as a message, depending on what was loaded"""
         load_method = self.load_method()
-
         if load_method > LOAD_FROM_SD:
-            return None  # user chose Back
+            return MENU_CONTINUE  # user chose Back
 
         if load_method == LOAD_FROM_CAMERA:
             from krux.pages.qr_capture import QRCodeCapture
+            from uUR import UR
 
-            qr_capture = QRCodeCapture(self.ctx)
-            data, qr_format = qr_capture.qr_capture_loop()
+            data, qr_format = QRCodeCapture(self.ctx).qr_capture_loop()
             if data is None:
-                return None  # user left the QR scanner
-            return (data, qr_format, "")
+                return MENU_CONTINUE  # user left the QR scanner
+            if _is_psbt_data(data):
+                return self.sign_psbt(data, qr_format, "")
+            if isinstance(data, UR):
+                self.flash_error(t("Failed to load"))
+                return MENU_CONTINUE
+            filename = ""
+        else:
+            from krux.pages.utils import Utils
+            from krux.sd_card import SDHandler
 
-        # If load_method == LOAD_FROM_SD
-        from krux.pages.utils import Utils
-        from krux.sd_card import PSBT_FILE_EXTENSION, B64_FILE_EXTENSION
+            filename, _ = Utils(self.ctx).load_file(
+                prompt=False, only_get_filename=True
+            )
+            if not filename:
+                return MENU_CONTINUE  # user backed out of the SD file browser
+            if _is_psbt_file(filename):
+                return self.sign_psbt(None, FORMAT_NONE, filename)
+            try:
+                with SDHandler() as sd:
+                    data = sd.read_binary(filename)
+            except OSError:
+                self.flash_error(t("Failed to load"))
+                return MENU_CONTINUE
+            qr_format = FORMAT_NONE
 
-        utils = Utils(self.ctx)
-        psbt_filename, _ = utils.load_file(
-            [PSBT_FILE_EXTENSION, B64_FILE_EXTENSION],
-            prompt=False,
-            only_get_filename=True,
-        )
-        if not psbt_filename:
-            return None  # user backed out of the SD file browser
-        return (None, FORMAT_NONE, psbt_filename)
+        from krux.pages.home_pages.sign_message_ui import SignMessage
+
+        return SignMessage(self.ctx).sign_message(data, qr_format, filename)
 
     def _sign_menu(self, signer, psbt_filename, outputs):
         submenu = Menu(
@@ -404,6 +404,7 @@ class Home(Page):
             not self.ctx.wallet.is_loaded()
             and self.ctx.wallet.key.policy_type != TYPE_SINGLESIG
         ):
+            self.ctx.display.clear()
             self.ctx.display.draw_centered_text(
                 t("Warning:")
                 + " "
@@ -548,18 +549,12 @@ class Home(Page):
 
             self.ctx.input.wait_for_button()
 
-    def sign_psbt(self):
-        """Handler for the 'sign psbt' menu item"""
+    def sign_psbt(self, data, qr_format, psbt_filename):
+        """Signs a PSBT already loaded from camera (data) or SD (psbt_filename)"""
 
         # pre load warns
         if not self._pre_load_psbt_warn():
             return MENU_CONTINUE
-
-        # Load a PSBT
-        loaded = self.load_psbt()
-        if loaded is None:  # user chose Back on the load menu
-            return MENU_CONTINUE
-        data, qr_format, psbt_filename = loaded
 
         # DISABLED to avoid false "Decrypt?" on normal PSBTs as KEF
         # try:
@@ -607,10 +602,3 @@ class Home(Page):
 
         # sign menu
         return self._sign_menu(signer, psbt_filename, outputs)
-
-    def sign_message(self):
-        """Handler for the 'sign message' menu item"""
-        from krux.pages.home_pages.sign_message_ui import SignMessage
-
-        message_signer = SignMessage(self.ctx)
-        return message_signer.sign_message()

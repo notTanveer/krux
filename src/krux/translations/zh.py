@@ -194,7 +194,6 @@ translation_array = [
     "语言环境",
     "位置",
     "中等",
-    "消息",
     "消息:",
     "Miniscript",
     "镜像X坐标",

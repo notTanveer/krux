@@ -194,7 +194,6 @@ translation_array = [
     "Yerel",
     "Konum",
     "Orta",
-    "Mesaj",
     "Mesaj:",
     "Mini senaryo",
     "Ayna X Koordinatları",

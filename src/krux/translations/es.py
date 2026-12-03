@@ -194,7 +194,6 @@ translation_array = [
     "Idioma",
     "Ubicación",
     "Medio",
-    "Mensaje",
     "Mensaje:",
     "Miniscript",
     "Espejo de coordenadas X",

@@ -194,7 +194,6 @@ translation_array = [
     "Spracheinstellung",
     "Speicherort",
     "Mittel",
-    "Nachricht",
     "Nachricht:",
     "Miniscript",
     "X-Koordinaten spiegeln",
