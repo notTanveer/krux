@@ -4,11 +4,7 @@ include _load-12-word-mnemonic_testnet.txt
 x2 press BUTTON_C
 press BUTTON_A
 
-screenshot sign-options.png
-
-# Sign PSBT, load QR code
-press BUTTON_A
-
+# Load menu (SD card inserted)
 screenshot sign-psbt-from.png
 
 press BUTTON_A
