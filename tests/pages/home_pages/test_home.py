@@ -653,7 +653,7 @@ def DISABLEDtest_sign_psbt_fails_on_decrypt_kef_key_error(mocker, m5stickv, tdat
     wallet = Wallet(tdata.SINGLESIG_12_WORD_KEY)
     ctx = create_ctx(mocker, btn_seq, wallet)
     home_ui = Home(ctx)
-    assert home_ui.sign() == MENU_CONTINUE
+    assert home_ui.scan() == MENU_CONTINUE
     assert ctx.input.wait_for_button.call_count == len(btn_seq)
     ctx.display.flash_text.assert_called_with(
         "Failed to decrypt", 248, 2000, highlight_prefix=""
@@ -1094,7 +1094,7 @@ def test_sign_psbt(mocker, m5stickv, tdata):
                     return_value=SIGNED_PSBT_FILE_NAME,
                 )
         signers_before = psbt_signer_init.call_count
-        home.sign()
+        home.scan()
 
         assert ctx.input.wait_for_button.call_count == len(case[7])
         if num == 8:  # declined the warning after the scan: never parsed
@@ -1208,7 +1208,7 @@ def test_psbt_warnings(mocker, m5stickv, tdata):
     # Wallet is multisig
     assert ctx.wallet.is_multisig() == wallet.is_multisig() == True
 
-    home.sign()
+    home.scan()
 
     # all inputs were used/consumed
     assert ctx.input.wait_for_button.call_count == len(btn_seq)
@@ -1330,7 +1330,7 @@ def test_psbt_warnings_taproot_miniscript(mocker, m5stickv, psbt_tdata):
     # Wallet is multisig
     assert ctx.wallet.is_miniscript() == wallet.is_miniscript() == True
 
-    home.sign()
+    home.scan()
 
     # all inputs were used/consumed
     print(ctx.input.wait_for_button.call_count, len(btn_seq))
@@ -1416,7 +1416,7 @@ def test_sign_wrong_key(mocker, m5stickv, tdata):
 
     # Wrong key, will raise error "cannot sign"
     with pytest.raises(ValueError):
-        home.sign()
+        home.scan()
 
     assert ctx.input.wait_for_button.call_count == len(btn_seq)
     qr_capturer.assert_called_once()
@@ -1465,7 +1465,7 @@ def test_sign_review_3_times(mocker, m5stickv, tdata):
 
     # Wrong key, will raise error "cannot sign"
     with pytest.raises(ValueError):
-        home.sign()
+        home.scan()
 
     assert ctx.input.wait_for_button.call_count == len(btn_seq)
     qr_capturer.assert_called_once()
@@ -1500,7 +1500,7 @@ def test_sign_cancel_zeroes_fingerprint(mocker, m5stickv, tdata):
     )
     mocker.spy(home, "display_qr_codes")
 
-    home.sign()
+    home.scan()
 
     assert ctx.input.wait_for_button.call_count == len(btn_seq)
 
@@ -1543,7 +1543,7 @@ def test_sign_zeroes_fingerprint(mocker, m5stickv, tdata):
     )
     mocker.spy(home, "display_qr_codes")
 
-    home.sign()
+    home.scan()
 
     assert ctx.input.wait_for_button.call_count == len(btn_seq)
 
@@ -1611,7 +1611,7 @@ def test_sign_p2tr_zeroes_fingerprint(mocker, m5stickv, tdata):
         return_value=SIGNED_PSBT_FILE_NAME,
     )
 
-    home.sign()
+    home.scan()
 
     # all inputs were used/consumed
     assert ctx.input.wait_for_button.call_count == len(btn_seq)
@@ -1661,7 +1661,7 @@ def test_cancel_sign_high_fee(mocker, m5stickv, tdata):
         new=lambda data, qr_format, title=None: ctx.input.wait_for_button(),
     )
 
-    home.sign()
+    home.scan()
 
     assert ctx.input.wait_for_button.call_count == len(btn_seq)
     qr_capturer.assert_called_once()
@@ -1713,7 +1713,7 @@ def test_sign_high_fee(mocker, m5stickv, tdata):
         new=lambda data, qr_format, title=None: ctx.input.wait_for_button(),
     )
 
-    home.sign()
+    home.scan()
 
     assert ctx.input.wait_for_button.call_count == len(btn_seq)
     qr_capturer.assert_called_once()
@@ -1767,7 +1767,7 @@ def test_sign_self(mocker, m5stickv, tdata):
         new=lambda data, qr_format, title=None: ctx.input.wait_for_button(),
     )
 
-    home.sign()
+    home.scan()
 
     assert ctx.input.wait_for_button.call_count == len(btn_seq)
     qr_capturer.assert_called_once()
@@ -1822,7 +1822,7 @@ def test_sign_spent_and_self(mocker, m5stickv, tdata):
         new=lambda data, qr_format, title=None: ctx.input.wait_for_button(),
     )
 
-    home.sign()
+    home.scan()
 
     assert ctx.input.wait_for_button.call_count == len(btn_seq)
     qr_capturer.assert_called_once()
@@ -1998,7 +1998,7 @@ def test_sign_dispatches_psbt_from_camera(mocker, m5stickv, tdata):
     mocker.patch.object(home, "sign_psbt", return_value=0)
     _patch_camera(mocker, tdata.P2WPKH_PSBT_B64, FORMAT_PMOFN)
 
-    assert home.sign() == 0
+    assert home.scan() == 0
     home.sign_psbt.assert_called_once_with(tdata.P2WPKH_PSBT_B64, FORMAT_PMOFN, "")
     sign_message.assert_not_called()
 
@@ -2010,7 +2010,7 @@ def test_sign_dispatches_message_from_camera(mocker, m5stickv, tdata):
     mocker.patch.object(home, "sign_psbt", return_value=0)
     _patch_camera(mocker, "hello world", FORMAT_NONE)
 
-    home.sign()
+    home.scan()
     sign_message.assert_called_once_with("hello world", FORMAT_NONE, "")
     home.sign_psbt.assert_not_called()
 
@@ -2021,9 +2021,9 @@ def test_sign_rejects_non_psbt_ur(mocker, m5stickv, tdata):
 
     ctx, home, sign_message = _sign_home(mocker, tdata, [], False)
     mocker.patch.object(home, "sign_psbt", return_value=0)
-    _patch_camera(mocker, UR("crypto-output", b"\xa0"), FORMAT_UR)
+    _patch_camera(mocker, UR("crypto-hdkey", b"\xa0"), FORMAT_UR)
 
-    home.sign()
+    home.scan()
     assert _flashed(ctx, "Failed to load")
     home.sign_psbt.assert_not_called()
     sign_message.assert_not_called()
@@ -2036,7 +2036,7 @@ def test_sign_broken_psbt_never_signs_message(mocker, m5stickv, tdata):
     _patch_camera(mocker, "cHNidP8garbage", FORMAT_NONE)
 
     with pytest.raises(ValueError):
-        home.sign()
+        home.scan()
     sign_message.assert_not_called()
 
 
@@ -2051,7 +2051,7 @@ def test_sign_broken_psbt_file_never_signs_message(mocker, m5stickv, tdata):
     mocker.patch("builtins.open", mock_open(read_data=b"garbage"))
 
     with pytest.raises(ValueError):
-        home.sign()
+        home.scan()
     sign_message.assert_not_called()
 
 
@@ -2069,7 +2069,7 @@ def test_sign_dispatches_psbt_from_sd(mocker, m5stickv, tdata):
     )
     mocker.patch("builtins.open", mock_open(read_data=tdata.P2WPKH_PSBT))
 
-    home.sign()
+    home.scan()
     load_file.assert_called_once_with(prompt=False, only_get_filename=True)
     home.sign_psbt.assert_called_once_with(None, FORMAT_NONE, "tx.bin")
     sign_message.assert_not_called()
@@ -2088,7 +2088,7 @@ def test_sign_dispatches_message_from_sd(mocker, m5stickv, tdata):
     mocker.patch("os.listdir", return_value=[])
     mocker.patch("builtins.open", mock_open(read_data=b"hello world"))
 
-    home.sign()
+    home.scan()
     sign_message.assert_called_once_with(b"hello world", FORMAT_NONE, "note.txt")
     home.sign_psbt.assert_not_called()
 
@@ -2105,7 +2105,7 @@ def test_sign_sd_message_read_oserror(mocker, m5stickv, tdata):
     mocker.patch("os.listdir", return_value=[])
     mocker.patch("krux.sd_card.SDHandler.read_binary", side_effect=OSError)
 
-    assert home.sign() == MENU_CONTINUE
+    assert home.scan() == MENU_CONTINUE
     assert _flashed(ctx, "Failed to load")
     sign_message.assert_not_called()
 
@@ -2116,7 +2116,7 @@ def test_sign_camera_back_is_silent(mocker, m5stickv, tdata):
     ctx, home, sign_message = _sign_home(mocker, tdata, [], False)
     _patch_camera(mocker, None, None)
 
-    assert home.sign() == MENU_CONTINUE
+    assert home.scan() == MENU_CONTINUE
     assert_not_flashed(ctx, "Failed to load")
     sign_message.assert_not_called()
 
@@ -2130,7 +2130,7 @@ def test_sign_sd_back_is_silent(mocker, m5stickv, tdata):
     )
     mocker.patch("krux.pages.utils.Utils.load_file", return_value=("", None))
 
-    assert home.sign() == MENU_CONTINUE
+    assert home.scan() == MENU_CONTINUE
     assert_not_flashed(ctx, "Failed to load")
     sign_message.assert_not_called()
 
@@ -2161,3 +2161,373 @@ def test_sign_menu_hides_sd_without_card(mocker, m5stickv, tdata):
     assert home._sign_menu(signer, "", []) == MENU_CONTINUE
     signer.sign.assert_not_called()
     assert ctx.input.wait_for_button.call_count == 3
+
+
+XPUB_DESC = (
+    "wpkh([00000000/84h/0h/0h]xpub6CatWdiZiodmUeTDp8LT5or8nmbKNcuyvz7WyksVFkKB4RHwCD3"
+    "XyuvPEbvqAQY3rAPshWcMLoP2fMFMKHPJ4ZeZXYVUhLv1VMrjPC7PW6V/<0;1>/*)"
+)
+HASH64 = "a" * 63 + "1"
+
+
+def test_is_descriptor_text_true(m5stickv):
+    from krux.pages.home_pages.home import _is_descriptor_text
+
+    for text in (
+        XPUB_DESC,
+        "wsh(sortedmulti(2,xpubA/0/*,xpubB/0/*))",
+        "tr(xpubA/0/*)",
+        "sh(wpkh(xpubA/0/*))",
+        "pkh(xpubA/0/*)",
+        '{"label": "x", "descriptor": "wpkh(xpubA/0/*)"}',
+        "  \n" + XPUB_DESC,
+        "WPKH(xpubA)",
+    ):
+        assert _is_descriptor_text(text), text
+
+
+def test_is_descriptor_text_false(m5stickv):
+    from krux.pages.home_pages.home import _is_descriptor_text
+
+    for text in (
+        "hello",
+        "wsh is fine",
+        "signmessage m/84h/0h/0h/0/0 ascii:hi",
+        HASH64,
+        "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq",
+        '{"foo": 1}',
+        "",
+    ):
+        assert not _is_descriptor_text(text), text
+
+
+BC1_ADDR = "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"
+
+
+def _scan_home(mocker, tdata, btn_seq=None, sd=False):
+    ctx, home, sign_message = _sign_home(mocker, tdata, btn_seq or [], sd)
+    mocker.patch.object(home, "sign_psbt", return_value=0)
+    load_wallet = mocker.patch(
+        "krux.pages.home_pages.wallet_descriptor.WalletDescriptor.load_wallet",
+        return_value=0,
+    )
+    verify_address = mocker.patch(
+        "krux.pages.home_pages.addresses.Addresses.verify_address", return_value=0
+    )
+    return ctx, home, sign_message, load_wallet, verify_address
+
+
+def test_scan_dispatches_descriptor_from_camera(mocker, m5stickv, tdata):
+    from krux.qr import FORMAT_PMOFN
+
+    ctx, home, sign_message, load_wallet, verify_address = _scan_home(mocker, tdata)
+    _patch_camera(mocker, XPUB_DESC, FORMAT_PMOFN)
+
+    assert home.scan() == 0
+    load_wallet.assert_called_once_with(XPUB_DESC, FORMAT_PMOFN, False)
+    sign_message.assert_not_called()
+    verify_address.assert_not_called()
+    home.sign_psbt.assert_not_called()
+
+
+def test_scan_dispatches_descriptor_ur_from_camera(mocker, m5stickv, tdata):
+    from uUR import UR
+    from krux.qr import FORMAT_UR
+
+    for ur_type in ("crypto-output", "crypto-account"):
+        ctx, home, sign_message, load_wallet, _ = _scan_home(mocker, tdata)
+        ur = UR(ur_type, b"\xa0")
+        _patch_camera(mocker, ur, FORMAT_UR)
+
+        home.scan()
+        load_wallet.assert_called_once_with(ur, FORMAT_UR, False)
+        sign_message.assert_not_called()
+        assert_not_flashed(ctx, "Failed to load")
+
+
+def test_scan_dispatches_address_from_camera(mocker, m5stickv, tdata):
+    from krux.qr import FORMAT_NONE
+
+    for text in (
+        BC1_ADDR,
+        BC1_ADDR.upper(),
+        "bitcoin:" + BC1_ADDR + "?amount=1",
+        "tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx",
+        "1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2",
+        "3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy",
+        "mipcBbFg9gMiCh81Kj8tqqdgoZub1ZJRfn",
+    ):
+        ctx, home, sign_message, load_wallet, verify_address = _scan_home(mocker, tdata)
+        _patch_camera(mocker, text, FORMAT_NONE)
+
+        assert home.scan() == 0
+        verify_address.assert_called_once_with(text)
+        sign_message.assert_not_called()
+        load_wallet.assert_not_called()
+
+
+def test_scan_plain_lookalikes_go_to_message(mocker, m5stickv, tdata):
+    from krux.qr import FORMAT_NONE
+
+    for text in (
+        "bc1 is cool",
+        "wsh is fine",
+        HASH64,
+        "bc1",
+        "1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN0",  # bad checksum, e.g. a nonce
+        "Policy: be nice",
+    ):
+        ctx, home, sign_message, load_wallet, verify_address = _scan_home(mocker, tdata)
+        _patch_camera(mocker, text, FORMAT_NONE)
+
+        home.scan()
+        sign_message.assert_called_once_with(text, FORMAT_NONE, "")
+        load_wallet.assert_not_called()
+        verify_address.assert_not_called()
+
+
+def test_scan_dispatches_descriptor_from_sd(mocker, m5stickv, tdata):
+    from unittest.mock import mock_open
+    from krux.input import BUTTON_ENTER, BUTTON_PAGE
+    from krux.qr import FORMAT_NONE
+
+    ctx, home, sign_message, load_wallet, _ = _scan_home(
+        mocker, tdata, [BUTTON_PAGE, BUTTON_ENTER], True
+    )
+    mocker.patch("krux.pages.utils.Utils.load_file", return_value=("w.txt", None))
+    mocker.patch("os.listdir", return_value=[])
+    mocker.patch("builtins.open", mock_open(read_data=XPUB_DESC.encode()))
+
+    home.scan()
+    load_wallet.assert_called_once_with(XPUB_DESC, FORMAT_NONE, True)
+    sign_message.assert_not_called()
+
+
+def test_scan_kef_decrypting_to_descriptor(mocker, m5stickv, tdata):
+    from krux.qr import FORMAT_NONE
+
+    ctx, home, sign_message, load_wallet, _ = _scan_home(mocker, tdata)
+    _patch_camera(mocker, b"kef-bytes", FORMAT_NONE)
+    mocker.patch(
+        "krux.pages.encryption_ui.decrypt_kef", return_value=XPUB_DESC.encode()
+    )
+
+    home.scan()
+    load_wallet.assert_called_once_with(XPUB_DESC, FORMAT_NONE, False)
+    sign_message.assert_not_called()
+
+
+def test_scan_kef_decrypt_failure(mocker, m5stickv, tdata):
+    from krux.pages import MENU_CONTINUE
+    from krux.qr import FORMAT_NONE
+
+    ctx, home, sign_message, load_wallet, _ = _scan_home(mocker, tdata)
+    _patch_camera(mocker, b"kef-bytes", FORMAT_NONE)
+    mocker.patch("krux.pages.encryption_ui.decrypt_kef", side_effect=KeyError)
+
+    assert home.scan() == MENU_CONTINUE
+    assert _flashed(ctx, "Failed to decrypt")
+    sign_message.assert_not_called()
+    load_wallet.assert_not_called()
+
+
+def test_scan_undecodable_bytes_go_to_message(mocker, m5stickv, tdata):
+    from krux.qr import FORMAT_NONE
+
+    ctx, home, sign_message, load_wallet, verify_address = _scan_home(mocker, tdata)
+    _patch_camera(mocker, b"\xff\xfe\x00\x80", FORMAT_NONE)
+
+    home.scan()
+    sign_message.assert_called_once_with(b"\xff\xfe\x00\x80", FORMAT_NONE, "")
+    load_wallet.assert_not_called()
+    verify_address.assert_not_called()
+
+
+def test_scan_back_returns_continue_without_flash(mocker, m5stickv, tdata):
+    from krux.pages import MENU_CONTINUE
+
+    ctx, home, sign_message, load_wallet, verify_address = _scan_home(mocker, tdata)
+    _patch_camera(mocker, None, None)
+
+    assert home.scan() == MENU_CONTINUE
+    assert_not_flashed(ctx, "Failed to load")
+    load_wallet.assert_not_called()
+    verify_address.assert_not_called()
+
+
+def test_scan_address_with_trailing_newline_is_stripped(mocker, m5stickv, tdata):
+    from unittest.mock import mock_open
+    from krux.input import BUTTON_ENTER, BUTTON_PAGE
+    from krux.qr import FORMAT_NONE
+
+    ctx, home, sign_message, _, verify_address = _scan_home(
+        mocker, tdata, [BUTTON_PAGE, BUTTON_ENTER], True
+    )
+    mocker.patch("krux.pages.utils.Utils.load_file", return_value=("a.txt", None))
+    mocker.patch("os.listdir", return_value=[])
+    mocker.patch("builtins.open", mock_open(read_data=(BC1_ADDR + "\n").encode()))
+
+    home.scan()
+    verify_address.assert_called_once_with(BC1_ADDR)
+    sign_message.assert_not_called()
+
+
+BLUEWALLET_MULTISIG_FILE = """# BlueWallet Multisig setup file
+Name: BlueWallet Multisig Wallet
+Policy: 2 of 3
+Derivation: m/48'/0'/0'/2'
+Format: P2WSH
+
+55f8fc5d:
+xpub6EKmKYGYc1WY6t9d3d9SksR8keSaPZbFa6tqsGiH4xVxx8d2YyxSX7WG6yXEX3CmG54dPCxaapDw1XsjwCmfoqP7tbsAeqMVfKvqSAu4ndy
+
+3e15470d:
+xpub6F2P6Pz5KLPgCc6pTBd2xxCunaSYWc8CdkL28W5z15pJrN3aCYY7mCUAkCMtqrgT2wdhAGgRnJxAkCCUpGKoXKxQ57yffEGmPwtYA3DEXwu
+
+d3a80c8b:
+xpub6FKYY6y3oVi7ihSCszFKRSeZj5SzrfSsUFXhKqjMV4iigrLhxwMX3mrjioNyLTZ5iD3u4wU9S3tyzpJGxhd5geaXoQ68jGz2M6dfh2zJrUv
+"""
+
+
+def test_scan_dispatches_key_value_descriptor_file(mocker, m5stickv, tdata):
+    from unittest.mock import mock_open
+    from krux.input import BUTTON_ENTER, BUTTON_PAGE
+    from krux.qr import FORMAT_NONE
+
+    ctx, home, sign_message, load_wallet, _ = _scan_home(
+        mocker, tdata, [BUTTON_PAGE, BUTTON_ENTER], True
+    )
+    mocker.patch("krux.pages.utils.Utils.load_file", return_value=("w.txt", None))
+    mocker.patch("os.listdir", return_value=[])
+    mocker.patch(
+        "builtins.open", mock_open(read_data=BLUEWALLET_MULTISIG_FILE.encode())
+    )
+
+    home.scan()
+    load_wallet.assert_called_once_with(BLUEWALLET_MULTISIG_FILE, FORMAT_NONE, True)
+    sign_message.assert_not_called()
+
+
+def test_scan_descriptor_lookalike_shows_error_then_message(mocker, m5stickv, tdata):
+    from krux.input import BUTTON_ENTER
+    from krux.qr import FORMAT_NONE
+
+    ctx, home, sign_message = _sign_home(mocker, tdata, [BUTTON_ENTER], False)
+    _patch_camera(mocker, "tr(y) again", FORMAT_NONE)
+
+    home.scan()
+    assert any(
+        "Invalid wallet:" in str(call)
+        for call in ctx.display.draw_centered_text.call_args_list
+    )
+    sign_message.assert_called_once_with("tr(y) again", FORMAT_NONE, "")
+
+
+def test_scan_ur_bytes(mocker, m5stickv, tdata):
+    from uUR import UR, Types
+    from krux.qr import FORMAT_UR
+
+    ctx, home, sign_message, load_wallet, _ = _scan_home(mocker, tdata)
+    ur = UR("bytes", Types.bytes_to_cbor(tdata.P2WPKH_PSBT))
+    _patch_camera(mocker, ur, FORMAT_UR)
+    home.scan()
+    home.sign_psbt.assert_called_once_with(ur, FORMAT_UR, "")
+    load_wallet.assert_not_called()
+
+    ctx, home, sign_message, load_wallet, _ = _scan_home(mocker, tdata)
+    ur = UR("bytes", Types.bytes_to_cbor(XPUB_DESC.encode()))
+    _patch_camera(mocker, ur, FORMAT_UR)
+    home.scan()
+    load_wallet.assert_called_once_with(ur, FORMAT_UR, False)
+    home.sign_psbt.assert_not_called()
+
+    ctx, home, sign_message, load_wallet, _ = _scan_home(mocker, tdata)
+    _patch_camera(mocker, UR("bytes", Types.bytes_to_cbor(b"hello")), FORMAT_UR)
+    home.scan()
+    assert _flashed(ctx, "Failed to load")
+    sign_message.assert_not_called()
+    load_wallet.assert_not_called()
+
+
+def test_ur_bytes_psbt_is_signable(mocker, m5stickv, tdata):
+    from uUR import UR, Types
+    from krux.psbt import PSBTSigner
+    from krux.qr import FORMAT_UR
+    from krux.wallet import Wallet
+
+    ur = UR("bytes", Types.bytes_to_cbor(tdata.P2WPKH_PSBT))
+    signer = PSBTSigner(Wallet(tdata.SINGLESIG_SIGNING_KEY), ur, FORMAT_UR)
+    assert signer.psbt is not None
+
+
+def test_scan_seedqr_sized_binary_is_not_signed(mocker, m5stickv, tdata):
+    from unittest.mock import mock_open
+    from krux.input import BUTTON_ENTER, BUTTON_PAGE
+    from krux.qr import FORMAT_NONE
+
+    for size in (16, 32):
+        ctx, home, sign_message, load_wallet, _ = _scan_home(mocker, tdata)
+        _patch_camera(mocker, b"\xff" * size, FORMAT_NONE)
+
+        home.scan()
+        assert _flashed(ctx, "Failed to load")
+        sign_message.assert_not_called()
+
+    # a file the user picked on the SD card is still signed
+    ctx, home, sign_message, _, _ = _scan_home(
+        mocker, tdata, [BUTTON_PAGE, BUTTON_ENTER], True
+    )
+    mocker.patch("krux.pages.utils.Utils.load_file", return_value=("h.bin", None))
+    mocker.patch("os.listdir", return_value=[])
+    mocker.patch("builtins.open", mock_open(read_data=b"\xff" * 32))
+
+    home.scan()
+    sign_message.assert_called_once_with(b"\xff" * 32, FORMAT_NONE, "h.bin")
+
+
+def test_scan_seedqr_never_reaches_kef(mocker, m5stickv, tdata):
+    from krux.qr import FORMAT_NONE
+
+    # this SeedQR, unhexlified, parses as a KEF envelope whose ID is its digits
+    seedqr = "114410961527104010660815179910130760100409640628"
+    # this 24 word CompactSeedQR parses as a KEF envelope too
+    compact = bytes.fromhex(
+        "01dd0fc34d6f05295a7a77f96a910ff7685535daa58d3b94d87a4d0f974e69c0"
+    )
+    for data in (seedqr, compact):
+        ctx, home, sign_message, _, _ = _scan_home(mocker, tdata)
+        _patch_camera(mocker, data, FORMAT_NONE)
+        decrypt_kef = mocker.patch("krux.pages.encryption_ui.decrypt_kef")
+
+        home.scan()
+        decrypt_kef.assert_not_called()
+        assert _flashed(ctx, "Failed to load")
+        sign_message.assert_not_called()
+
+
+def test_scan_hash_skips_kef(mocker, m5stickv, tdata):
+    from krux.qr import FORMAT_NONE
+
+    # unhexlified, this hash parses as a KEF envelope
+    digest = "043066daf2109523a7490d4bfad4766da5719950a2b5f96d192fc0537e84f32a"
+    ctx, home, sign_message, _, _ = _scan_home(mocker, tdata)
+    _patch_camera(mocker, digest, FORMAT_NONE)
+    decrypt_kef = mocker.patch("krux.pages.encryption_ui.decrypt_kef")
+
+    home.scan()
+    decrypt_kef.assert_not_called()
+    sign_message.assert_called_once_with(digest, FORMAT_NONE, "")
+
+
+def test_scan_kef_decrypting_to_other_data_is_not_signed(mocker, m5stickv, tdata):
+    from krux.qr import FORMAT_NONE
+
+    ctx, home, sign_message, load_wallet, verify_address = _scan_home(mocker, tdata)
+    _patch_camera(mocker, b"kef-bytes", FORMAT_NONE)
+    mocker.patch("krux.pages.encryption_ui.decrypt_kef", return_value=b"\x01" * 32)
+
+    home.scan()
+    assert _flashed(ctx, "Failed to load")
+    sign_message.assert_not_called()
+    load_wallet.assert_not_called()
+    verify_address.assert_not_called()
