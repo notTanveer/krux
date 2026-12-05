@@ -41,6 +41,8 @@ PSBT_B64_MAGIC = b"cHNidP8"
 PSBT_UR_TYPES = ("crypto-psbt", "psbt")
 DESCRIPTOR_UR_TYPES = ("crypto-output", "crypto-account")
 DESCRIPTOR_PREFIXES = ("wpkh(", "wsh(", "sh(", "pkh(", "tr(")
+# keys of the Coldcard / BlueWallet key-value multisig file
+DESCRIPTOR_KV_KEYS = ("Format:", "Policy:", "Derivation:")
 # 12 and 24 word CompactSeedQR byte sizes and SeedQR digit counts
 COMPACT_SEEDQR_SIZES = (16, 32)
 SEEDQR_SIZES = (48, 96)
@@ -70,7 +72,8 @@ def _is_psbt_data(data):
             except:
                 return False
         return data.type in PSBT_UR_TYPES
-    if _starts_with_psbt_magic(data if isinstance(data, bytes) else data.encode()):
+    head = data[: len(PSBT_B64_MAGIC)]  # a slice, encoding all of data copies it
+    if _starts_with_psbt_magic(head if isinstance(head, bytes) else head.encode()):
         return True
     if not isinstance(data, str):
         return False
@@ -88,12 +91,15 @@ def _is_psbt_data(data):
 
 def _is_descriptor_text(text):
     """True if text looks like a wallet output descriptor (by shape only)"""
-    text = text.strip()
-    if text.startswith("{"):
+    # only check a slice: strip() and lower() of a large message copy it
+    head = text[:64].lstrip()
+    if head.startswith("{"):
         return '"descriptor"' in text
-    lowered = text.lower()
+    if all(key in text for key in DESCRIPTOR_KV_KEYS):
+        return True
+    head = head.lower()
     # MaixPy str.startswith does not take a tuple
-    return any(lowered.startswith(prefix) for prefix in DESCRIPTOR_PREFIXES)
+    return any(head.startswith(prefix) for prefix in DESCRIPTOR_PREFIXES)
 
 
 def _decode_text(data):
@@ -329,7 +335,9 @@ class Home(Page):
         try:
             with SDHandler() as sd:
                 data = sd.read_binary(filename)
-        except OSError:
+        except (OSError, MemoryError):
+            # MemoryError: any file can be picked, the file may not fit in RAM
+            gc.collect()
             self.flash_error(t("Failed to load"))
             return MENU_CONTINUE
         return self._scan_dispatch(data, FORMAT_NONE, filename)
@@ -362,8 +370,14 @@ class Home(Page):
         from krux.pages.home_pages.sign_message_ui import SignMessage, raw_hash
 
         decrypted = None
-        # a hash to sign is too short to be a KEF envelope, skip the false "Decrypt?"
-        if raw_hash(data.encode() if isinstance(data, str) else data) is None:
+        # Only try KEF where an envelope can be: str is checked for encoded
+        # envelopes, bytes only as a raw one. Raw KEF is binary, so bytes that
+        # decode as text are a message, and checking them could show a false
+        # "Decrypt?". A hash to sign is too short to be a KEF envelope.
+        if (isinstance(data, str) or text is None) and (
+            len(data) > 64
+            or raw_hash(data.encode() if isinstance(data, str) else data) is None
+        ):
             try:
                 decrypted = decrypt_kef(self.ctx, data)
             except KeyError:
@@ -384,6 +398,7 @@ class Home(Page):
             # offer to sign it as a message
             self._scan_descriptor(text, qr_format, persisted)
 
+        del text  # a full copy of data for SD files, free it before signing
         return SignMessage(self.ctx).sign_message(data, qr_format, filename)
 
     def _scan_wallet_or_address(self, text, qr_format, persisted):
@@ -396,11 +411,11 @@ class Home(Page):
         if _parses(parse_wallet, text):
             self._scan_descriptor(text, qr_format, persisted)
             return True
-        text = text.strip()
-        if _parses(parse_address, text):
+        # strip inside _parses: a large message may not fit a copy in RAM
+        if _parses(lambda data: parse_address(data.strip()), text):
             from krux.pages.home_pages.addresses import Addresses
 
-            Addresses(self.ctx).verify_address(text)
+            Addresses(self.ctx).verify_address(text.strip())
             return True
         return False
 

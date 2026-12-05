@@ -2108,6 +2108,22 @@ def test_scan_sd_read_oserror(mocker, m5stickv, tdata):
     sign_message.assert_not_called()
 
 
+def test_scan_sd_read_memoryerror(mocker, m5stickv, tdata):
+    from krux.input import BUTTON_ENTER, BUTTON_PAGE
+    from krux.pages import MENU_CONTINUE
+
+    ctx, home, sign_message = _sign_home(
+        mocker, tdata, [BUTTON_PAGE, BUTTON_ENTER], True
+    )
+    _patch_sd(mocker, "big.bmp")
+    mocker.patch("krux.pages.home_pages.home._is_psbt_file", return_value=False)
+    mocker.patch("krux.sd_card.SDHandler.read_binary", side_effect=MemoryError)
+
+    assert home.scan() == MENU_CONTINUE
+    assert flashed(ctx, "Failed to load")
+    sign_message.assert_not_called()
+
+
 def test_scan_sd_back_is_silent(mocker, m5stickv, tdata):
     from krux.input import BUTTON_ENTER, BUTTON_PAGE
     from krux.pages import MENU_CONTINUE
@@ -2278,7 +2294,7 @@ def test_scan_kef_decrypting_to_descriptor(mocker, m5stickv, tdata):
     from krux.qr import FORMAT_NONE
 
     ctx, home, sign_message, load_wallet, _ = _scan_home(mocker, tdata)
-    _patch_camera(mocker, b"kef-bytes", FORMAT_NONE)
+    _patch_camera(mocker, b"\xffkef-bytes", FORMAT_NONE)
     mocker.patch(
         "krux.pages.encryption_ui.decrypt_kef", return_value=XPUB_DESC.encode()
     )
@@ -2293,7 +2309,7 @@ def test_scan_kef_decrypt_failure(mocker, m5stickv, tdata):
     from krux.qr import FORMAT_NONE
 
     ctx, home, sign_message, load_wallet, _ = _scan_home(mocker, tdata)
-    _patch_camera(mocker, b"kef-bytes", FORMAT_NONE)
+    _patch_camera(mocker, b"\xffkef-bytes", FORMAT_NONE)
     mocker.patch("krux.pages.encryption_ui.decrypt_kef", side_effect=KeyError)
 
     assert home.scan() == MENU_CONTINUE
@@ -2385,6 +2401,24 @@ def test_scan_descriptor_lookalike_shows_error_then_message(mocker, m5stickv, td
         for call in ctx.display.draw_centered_text.call_args_list
     )
     sign_message.assert_called_once_with("tr(y) again", FORMAT_NONE, "")
+
+
+def test_scan_bad_key_value_file_shows_error(mocker, m5stickv, tdata):
+    from krux.input import BUTTON_ENTER, BUTTON_PAGE
+    from krux.qr import FORMAT_NONE
+
+    bad = BLUEWALLET_MULTISIG_FILE.replace("Format: P2WSH", "Format: P2TR")
+    assert bad != BLUEWALLET_MULTISIG_FILE
+    ctx, home, sign_message = _sign_home(
+        mocker, tdata, [BUTTON_PAGE, BUTTON_ENTER, BUTTON_ENTER], True
+    )
+    _patch_sd(mocker, "w.txt", bad.encode())
+
+    home.scan()
+    assert any(
+        "Invalid wallet:" in str(call)
+        for call in ctx.display.draw_centered_text.call_args_list
+    )
 
 
 def test_scan_ur_bytes(mocker, m5stickv, tdata):
@@ -2484,7 +2518,7 @@ def test_scan_kef_decrypting_to_other_data_is_not_signed(mocker, m5stickv, tdata
     from krux.qr import FORMAT_NONE
 
     ctx, home, sign_message, load_wallet, verify_address = _scan_home(mocker, tdata)
-    _patch_camera(mocker, b"kef-bytes", FORMAT_NONE)
+    _patch_camera(mocker, b"\xffkef-bytes", FORMAT_NONE)
     mocker.patch("krux.pages.encryption_ui.decrypt_kef", return_value=b"\x01" * 32)
 
     home.scan()
@@ -2492,3 +2526,21 @@ def test_scan_kef_decrypting_to_other_data_is_not_signed(mocker, m5stickv, tdata
     sign_message.assert_not_called()
     load_wallet.assert_not_called()
     verify_address.assert_not_called()
+
+
+def test_scan_text_file_skips_kef(mocker, m5stickv, tdata):
+    """a text file shaped like a KEF envelope ("\\n" is a KEF version byte)
+    used to show a false "Decrypt?" before signing"""
+    from krux.input import BUTTON_ENTER, BUTTON_PAGE
+    from krux.qr import FORMAT_NONE
+
+    content = b"A" + b"x" * 65 + b"\n" + b"abc" + b"y" * 32
+    ctx, home, sign_message, _, _ = _scan_home(
+        mocker, tdata, [BUTTON_PAGE, BUTTON_ENTER], True
+    )
+    _patch_sd(mocker, "note.txt", content)
+    decrypt_kef = mocker.patch("krux.pages.encryption_ui.decrypt_kef")
+
+    home.scan()
+    decrypt_kef.assert_not_called()
+    sign_message.assert_called_once_with(content, FORMAT_NONE, "note.txt")
