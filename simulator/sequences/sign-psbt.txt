@@ -1,7 +1,6 @@
 include _load-12-word-mnemonic_testnet.txt
 
-# Navigate to Sign
-x2 press BUTTON_C
+# Navigate to Scan
 press BUTTON_A
 
 # Load menu (SD card inserted)
