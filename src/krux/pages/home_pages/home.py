@@ -140,6 +140,10 @@ class Home(Page):
             Menu(
                 ctx,
                 [
+                    (t("Scan / Load"), self.scan),
+                    (t("Wallet"), self.wallet),
+                    (t("Address"), self.addresses_menu),
+                    (t("Extended Public Key"), self.public_key),
                     (
                         t("Backup Mnemonic"),
                         (
@@ -148,10 +152,6 @@ class Home(Page):
                             else None
                         ),
                     ),
-                    (t("Extended Public Key"), self.public_key),
-                    (t("Wallet"), self.wallet),
-                    (t("Address"), self.addresses_menu),
-                    (t("Scan / Load"), self.scan),
                     (shtn_reboot_label, self.shutdown),
                 ],
                 back_label=None,
